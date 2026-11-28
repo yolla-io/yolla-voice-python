@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Docs and package metadata now say Partner API and partner instead of Reseller API and reseller;
+  the contract snapshot is renamed to `openapi/partner-api.yaml` and refreshed. No API changes.
+
 ## 0.2.0 - 2026-11-27
 
 - Added the `call.billed` webhook event, delivered as a `CallEvent` once per call after `call.completed`

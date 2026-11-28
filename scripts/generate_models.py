@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[1]
-_SOURCE = _ROOT / "openapi" / "reseller-api.yaml"
+_SOURCE = _ROOT / "openapi" / "partner-api.yaml"
 _OUTPUT = _ROOT / "src" / "yolla_voice" / "generated"
 _TEMPLATES = _ROOT / "scripts" / "generator"
 

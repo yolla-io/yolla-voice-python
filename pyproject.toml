@@ -5,11 +5,12 @@ build-backend = "hatchling.build"
 [project]
 name = "yolla-voice-python"
 version = "0.2.0"
-description = "Python server SDK for the Yolla Voice Reseller API"
+description = "Python server SDK for the Yolla Voice Partner API"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
+keywords = ["yolla", "voice", "calls", "voip", "sdk", "partner"]
 dependencies = [
     "httpx>=0.28,<1",
     "pydantic>=2.10,<3",

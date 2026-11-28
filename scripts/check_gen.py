@@ -9,7 +9,7 @@ else:  # executed as `python scripts/check_gen.py`
     from generate_models import generate_models  # type: ignore[import-not-found,no-redef]
 
 _ROOT = Path(__file__).resolve().parents[1]
-_SOURCE = _ROOT / "openapi" / "reseller-api.yaml"
+_SOURCE = _ROOT / "openapi" / "partner-api.yaml"
 _OUTPUT = _ROOT / "src" / "yolla_voice" / "generated"
 STALE_MESSAGE = "Generated models are stale: run scripts/generate_models.py"
 

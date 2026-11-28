@@ -1,6 +1,6 @@
 # yolla-voice-python
 
-Python server SDK for the Yolla Voice Reseller API: create and manage calls, read the balance and
+Python server SDK for the Yolla Voice Partner API: create and manage calls, read the balance and
 number prices, and receive signed webhooks. Synchronous and asynchronous clients, typed Pydantic
 models, and framework-independent ASGI and WSGI webhook endpoints.
 
@@ -59,7 +59,7 @@ client = YollaVoice(api_key="your-api-key", timeout=10.0, max_retries=3)
 
 | Option           | Environment variable   | Default                         | Description                                          |
 | ---------------- | ---------------------- | ------------------------------- | ---------------------------------------------------- |
-| `api_key`        | `YOLLA_API_KEY`        | none                            | Reseller API key. Required.                          |
+| `api_key`        | `YOLLA_API_KEY`        | none                            | Partner API key. Required.                           |
 | `webhook_secret` | `YOLLA_WEBHOOK_SECRET` | none                            | Signing secret, or a list of secrets during rotation. |
 | `timeout`        |                        | `30.0`                          | Timeout of one attempt, in seconds.                  |
 | `max_retries`    |                        | `2`                             | Retries after a 429, 5xx, network error or timeout.  |
@@ -149,7 +149,7 @@ All errors extend `YollaVoiceError` and carry `status`, `code` and `request_id`.
 | `ValidationError`          | 400, 422: malformed request or invalid parameters         |
 | `AuthenticationError`      | 401: missing or invalid API key                           |
 | `InsufficientBalanceError` | 402: not enough balance                                   |
-| `PermissionError`          | 403: blocked reseller, user, destination or caller id     |
+| `PermissionError`          | 403: blocked partner, user, destination or caller id      |
 | `NotFoundError`            | 404: call not found                                       |
 | `ConflictError`            | 409: idempotency conflict or wrong call state             |
 | `RateLimitError`           | 429: rate limit or concurrent calls; has `retry_after`    |

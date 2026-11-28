@@ -6,7 +6,7 @@ from scripts.check_gen import STALE_MESSAGE, check_generated
 from scripts.generate_models import generate_models
 
 _ROOT = Path(__file__).resolve().parents[1]
-_SOURCE = _ROOT / "openapi" / "reseller-api.yaml"
+_SOURCE = _ROOT / "openapi" / "partner-api.yaml"
 
 
 def test_check_gen_reports_changed_byte(tmp_path):

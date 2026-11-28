@@ -123,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Synchronize the local OpenAPI contract snapshot")
     parser.add_argument("source", type=Path)
     args = parser.parse_args(argv)
-    sync_contract(args.source, _ROOT / "openapi" / "reseller-api.yaml")
+    sync_contract(args.source, _ROOT / "openapi" / "partner-api.yaml")
     return 0
 
 
