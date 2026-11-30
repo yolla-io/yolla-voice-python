@@ -4,6 +4,7 @@
 
 - Docs and package metadata now say Partner API and partner instead of Reseller API and reseller;
   the contract snapshot is renamed to `openapi/partner-api.yaml` and refreshed. No API changes.
+- `GatewayResponse.sip` no longer has `registration_required`: the API never sent it.
 
 ## 0.2.0 - 2026-11-27
 

@@ -172,7 +172,6 @@ class IceServer(BaseModel):
 
 class Sip(BaseModel):
     domain: str
-    registration_required: Annotated[bool | None, Field(alias="registrationRequired")] = False
     uri: str
     wss_url: Annotated[AnyUrl, Field(alias="wssUrl")]
 
