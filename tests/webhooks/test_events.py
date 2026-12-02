@@ -3,7 +3,7 @@ from collections.abc import Mapping
 import pytest
 from pydantic import ValidationError
 
-from yolla_voice.models import BalanceEvent, CallEvent, QualityEvent
+from yolla_voice.models import BalanceEvent, CallEvent, PricingEvent, QualityEvent
 from yolla_voice.models import TestEvent as GeneratedTestEvent
 from yolla_voice.webhooks import UnknownWebhookEvent, parse_event
 
@@ -22,6 +22,7 @@ CALL = {
     "to": "14155550100",
 }
 MONEY = {"amount": "1.25", "currency": "USD"}
+PRICING_VERSION = "rv_01JY0000000000000000000000"
 
 
 @pytest.mark.parametrize(
@@ -40,11 +41,12 @@ MONEY = {"amount": "1.25", "currency": "USD"}
             {"available": MONEY, "balance": MONEY, "billingMode": "prepaid"},
             BalanceEvent,
         ),
+        ("pricing.changed", {"version": PRICING_VERSION}, PricingEvent),
     ],
 )
 def test_known_events_parse_to_generated_models(event_type, data, model_type):
     payload = {**ENVELOPE, "type": event_type, "data": data}
-    if event_type == "webhook.test":
+    if event_type in {"webhook.test", "pricing.changed"}:
         payload["seq"] = 0
 
     event = parse_event(payload)
@@ -79,3 +81,18 @@ def test_invalid_known_event_does_not_fall_back_to_unknown():
 
     with pytest.raises(ValidationError):
         parse_event(payload)
+
+
+def test_pricing_changed_event_carries_the_new_version():
+    payload = {
+        **ENVELOPE,
+        "seq": 0,
+        "type": "pricing.changed",
+        "data": {"version": PRICING_VERSION},
+    }
+
+    event = parse_event(payload)
+
+    assert isinstance(event, PricingEvent)
+    assert event.seq == 0
+    assert event.data.version == PRICING_VERSION

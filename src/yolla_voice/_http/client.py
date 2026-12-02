@@ -78,6 +78,11 @@ def _headers(config: HttpConfig, spec: RequestSpec) -> dict[str, str]:
     return headers
 
 
+def _is_success(status: int) -> bool:
+    # 304 answers a conditional GET (If-None-Match) and has no body.
+    return 200 <= status < 300 or status == 304
+
+
 def _successful_response(response: httpx.Response) -> HttpResponse[Any]:
     return HttpResponse(
         data=decode_body(response.status_code, response.headers, response.content),
@@ -152,7 +157,7 @@ class HttpClient:
                 sleep(_connection_retry_delay(attempt))
                 continue
 
-            if 200 <= response.status_code < 300:
+            if _is_success(response.status_code):
                 return _successful_response(response)
 
             response_error = _response_error(response)
@@ -207,7 +212,7 @@ class AsyncHttpClient:
                 await async_sleep(_connection_retry_delay(attempt))
                 continue
 
-            if 200 <= response.status_code < 300:
+            if _is_success(response.status_code):
                 return _successful_response(response)
 
             response_error = _response_error(response)

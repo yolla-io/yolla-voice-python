@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - 2026-12-02
 
+- Added `pricing.get_price_list()` and `pricing.get_price_changes()` (sync and async) for keeping a
+  copy of your prices: the whole price list in force now and every approved upcoming change. Pass
+  `version=` to send `If-None-Match`; the methods return `None` when that version is still current
+  (`304`). New models `PriceList`, `PriceListItem`, `PriceChanges`, `PriceChange`, and `PricePoint`.
+- Added the `pricing.changed` webhook event, delivered as a `PricingEvent` whose `data.version` is
+  the new price version.
 - Docs and package metadata now say Partner API and partner instead of Reseller API and reseller;
   the contract snapshot is renamed to `openapi/partner-api.yaml` and refreshed. No API changes.
 - `GatewayResponse.sip` no longer has `registration_required`: the API never sent it.

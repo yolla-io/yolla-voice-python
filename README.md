@@ -139,6 +139,35 @@ take a timezone-aware `datetime` or an ISO 8601 string; a naive `datetime` raise
 Filters and per-request options apply to every page. A `cursor` you pass applies to the first page
 only.
 
+## Keep prices in sync
+
+`pricing.get_price_list()` returns your whole price list in force now (no pages), and
+`pricing.get_price_changes()` returns every approved change that takes effect later. Both carry the
+same `version`. Pass the version you stored as `version=`: the SDK sends it in `If-None-Match`, and the
+method returns `None` when your copy is still current.
+
+```python
+prices = client.pricing.get_price_list()  # version, currency, items
+changes = client.pricing.get_price_changes()  # version, currency, items
+for item in prices.items:
+    print(item.prefix, item.per_minute, item.first_increment_sec, item.next_increment_sec)
+for change in changes.items:
+    print(change.prefix, change.kind, change.direction, change.effective_from, change.new)
+
+# Later, or on a pricing.changed webhook whose data.version differs from yours
+if client.pricing.get_price_list(version=prices.version) is not None:
+    ...  # read both again and replace your copy
+```
+
+`per_minute` is an exact decimal string. In a change, `kind` is `price`, `added` or `removed`; `old` is
+`None` for `added` and `new` is `None` for `removed`. The changes response is a snapshot: replace your
+set of future prices with it as a whole. If the two responses come with different versions, the
+prices changed between your requests, so read both again.
+
+The `pricing.changed` webhook (`PricingEvent`) is sent every time the version changes, and its
+`data.version` is the new version. It starts after your first read of either endpoint. Also read again
+from time to time with `version=` in case a webhook was missed.
+
 ## Errors
 
 All errors extend `YollaVoiceError` and carry `status`, `code` and `request_id`. Quote the
@@ -326,6 +355,7 @@ def yolla_webhook():
 from yolla_voice import (
     BalanceEvent,
     CallEvent,
+    PricingEvent,
     QualityEvent,
     UnknownWebhookEvent,
     WebhookVerificationError,
@@ -342,6 +372,8 @@ else:
         print(event.data.quality.mos_estimate)
     elif isinstance(event, BalanceEvent):
         print(event.data.available.amount)
+    elif isinstance(event, PricingEvent):
+        print(event.data.version)  # read prices again if it differs from yours
     elif isinstance(event, UnknownWebhookEvent):
         print("new event type", event.type, event.data)  # data is the raw mapping
 ```
@@ -354,7 +386,8 @@ else:
 
 `call.initiated`, `call.answered`, `call.held`, `call.unheld`, `call.hold_failed`, `call.completed`,
 `call.billed`, `call.expired` (all `CallEvent`), `call.quality` (`QualityEvent`), `balance.low` (`BalanceEvent`),
-`webhook.test` (`TestEvent`). Any other type arrives as `UnknownWebhookEvent`.
+`pricing.changed` (`PricingEvent`), `webhook.test` (`TestEvent`). Any other type arrives as
+`UnknownWebhookEvent`.
 
 `call.billed` arrives once per call after `call.completed`, when the final billing record is applied.
 Its `data.call` has the same shape as in `call.completed`, and its `price` and `billed_duration` are final.
@@ -367,7 +400,7 @@ Every event has `id`, `type`, `seq`, `created_at` and `data`.
   each attempt. Deduplicate by `event.id`.
 - **Order.** Deliveries can arrive out of order. For `call.*` events with `data.call`, `seq` orders
   the events of one call: apply the event only if its `seq` is greater than the last one you stored.
-  `seq` is 0 for `call.quality`, `balance.low` and `webhook.test`.
+  `seq` is 0 for `call.quality`, `balance.low`, `pricing.changed` and `webhook.test`.
 - **Answer fast.** Store the event and answer 200, then do slow work in a queue.
 - **Secret rotation.** Rotate the secret in the dashboard. The new secret works immediately. During
   your own switch, pass both: `secret=[new_secret, old_secret]`. A signature matching any of them is

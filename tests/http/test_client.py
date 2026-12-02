@@ -343,6 +343,23 @@ def test_redirect_is_not_followed_and_is_an_error(client_factory):
     assert len(calls) == 1
 
 
+def test_not_modified_returns_empty_response_without_retry(client_factory):
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(304, headers={"ETag": '"v1"'})
+
+    client = client_factory(handler)
+    response = client.request(RequestSpec("GET", "/pricing", headers={"If-None-Match": '"v1"'}))
+
+    assert response.status == 304
+    assert response.data is None
+    assert response.headers["ETag"] == '"v1"'
+    assert len(calls) == 1
+    assert calls[0].headers["If-None-Match"] == '"v1"'
+
+
 def test_per_attempt_timeout_override_reaches_transport(client_factory):
     seen = []
 

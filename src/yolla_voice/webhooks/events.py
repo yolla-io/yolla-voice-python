@@ -1,14 +1,21 @@
 from collections.abc import Mapping
 from typing import Any, TypeAlias
 
-from ..models import BalanceEvent, CallEvent, EventEnvelope, QualityEvent, TestEvent
+from ..models import (
+    BalanceEvent,
+    CallEvent,
+    EventEnvelope,
+    PricingEvent,
+    QualityEvent,
+    TestEvent,
+)
 
 
 class UnknownWebhookEvent(EventEnvelope):
     data: Mapping[str, Any]
 
 
-KnownWebhookEvent: TypeAlias = BalanceEvent | CallEvent | QualityEvent | TestEvent
+KnownWebhookEvent: TypeAlias = BalanceEvent | CallEvent | PricingEvent | QualityEvent | TestEvent
 WebhookEvent: TypeAlias = KnownWebhookEvent | UnknownWebhookEvent
 
 _CALL_EVENT_TYPES = {
@@ -31,6 +38,8 @@ def parse_event(payload: Mapping[str, Any]) -> WebhookEvent:
         return QualityEvent.model_validate(payload)
     if envelope.type == "balance.low":
         return BalanceEvent.model_validate(payload)
+    if envelope.type == "pricing.changed":
+        return PricingEvent.model_validate(payload)
     if envelope.type == "webhook.test":
         return TestEvent.model_validate(payload)
     return UnknownWebhookEvent.model_validate(payload)

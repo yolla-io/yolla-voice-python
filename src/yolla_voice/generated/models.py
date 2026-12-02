@@ -211,6 +211,23 @@ class Money(BaseModel):
     currency: Annotated[str, Field(pattern="^[A-Z]{3}$")]
 
 
+class Direction(OpenEnum):
+    worse = "worse"
+    better = "better"
+
+
+class Kind(OpenEnum):
+    price = "price"
+    added = "added"
+    removed = "removed"
+
+
+class PricePoint(BaseModel):
+    first_increment_sec: Annotated[int, Field(alias="firstIncrementSec")]
+    next_increment_sec: Annotated[int, Field(alias="nextIncrementSec")]
+    per_minute: Annotated[str, Field(alias="perMinute", pattern="^[0-9]+(\\.[0-9]{1,6})?$")]
+
+
 class IceCandidateType(OpenEnum):
     host = "host"
     srflx = "srflx"
@@ -329,17 +346,53 @@ class NumberPrice(BaseModel):
     rate: Rate
 
 
+class PriceChange(BaseModel):
+    description: str
+    direction: Direction
+    effective_from: Annotated[AwareDatetime, Field(alias="effectiveFrom")]
+    kind: Kind
+    new: PricePoint | None
+    old: PricePoint | None
+    prefix: str
+
+
+class PriceChanges(BaseModel):
+    currency: Annotated[str, Field(pattern="^[A-Z]{3}$")]
+    items: list[PriceChange]
+    version: Annotated[str, Field(pattern="^rv_[0-9A-HJKMNP-TV-Z]{26}$")]
+
+
+class PriceListItem(PricePoint):
+    description: str
+    prefix: str
+
+
 class Data1(BaseModel):
+    version: Annotated[str, Field(pattern="^rv_[0-9A-HJKMNP-TV-Z]{26}$")]
+
+
+class PricingEvent(EventEnvelope):
+    data: Data1
+    type: Literal["pricing.changed"]
+
+
+class Data2(BaseModel):
     call_id: Annotated[str, Field(alias="callId")]
     external_user_id: Annotated[str, Field(alias="externalUserId")]
     quality: QualitySummary
 
 
 class QualityEvent(EventEnvelope):
-    data: Data1
+    data: Data2
     type: Literal["call.quality"]
 
 
 class ListCallsResponse(BaseModel):
     items: list[Call]
     next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None
+
+
+class PriceList(BaseModel):
+    currency: Annotated[str, Field(pattern="^[A-Z]{3}$")]
+    items: list[PriceListItem]
+    version: Annotated[str, Field(pattern="^rv_[0-9A-HJKMNP-TV-Z]{26}$")]
