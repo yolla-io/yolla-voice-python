@@ -112,6 +112,57 @@ either snake_case names or the API's camelCase names as input. Money values are 
 strings (`balance.available.amount`), and timestamps are timezone-aware `datetime` objects. Fields
 and enum values added to the API later are kept rather than rejected.
 
+## Phone verification
+
+Confirm that a user owns a phone number: send a code by SMS, WhatsApp, flash call or voice, then check the code
+the user types. Each send is charged to your balance at your tariff price. A confirmed number is kept in your list
+of verified numbers.
+
+```python
+from yolla_voice import CreateVerificationRequest, ResendVerificationRequest, ValidationError
+
+# 1. Which methods work for this number, in the recommended order, with prices.
+# Each method has method, price, code_length and, for voice, languages.
+methods = client.verifications.list_methods("4915112345678")
+
+# 2. Send a code. Without `method` the first one of list_methods is used; `voice` needs a `language`.
+sent = client.verifications.create(
+    CreateVerificationRequest(phone="4915112345678", external_user_id="app-user-8812", method="sms")
+)  # verification_id, method, expires_at, code_length, price, currency
+
+# 3. Check the code the user typed.
+try:
+    checked = client.verifications.check(sent.verification_id, "482913")
+except ValidationError as error:
+    if error.code == "invalid_code":
+        ...  # a wrong code: one of the 5 checks is used
+    else:
+        raise
+
+# Send again (by the method of the last send, or name another) and read the state.
+client.verifications.resend(
+    sent.verification_id, ResendVerificationRequest(method="voice", language="en")
+)
+verification = client.verifications.get(sent.verification_id)  # status, checks, resends, attempts
+
+# Verified numbers
+for number in client.verified_numbers.iter_all(external_user_id="app-user-8812"):
+    print(number.phone, number.verified_at)
+page = client.verified_numbers.list(limit=50)  # items, next_cursor, has_next_page, next_page()
+client.verified_numbers.delete("4915112345678")
+```
+
+`verifications.create` is idempotent like `calls.create`: pass `idempotency_key=` (default: a random UUID kept
+across retries). `check`, `resend` and `verified_numbers.delete` are not retried by the SDK, because a repeat could
+use another check or charge twice. Error codes: `insufficient_funds` (402), `verification_not_found` (404),
+`verification_failed` (409), `verification_expired` (410), `invalid_code` (422), `method_not_available` (422),
+`rate_limited` (429, see `retry_after`), `provider_unavailable` (503, the charge is returned). With
+`AsyncYollaVoice` the same methods are coroutines.
+
+Verification prices come from `pricing.get_verification_price_list()` and
+`pricing.get_verification_price_changes()`: by prefix and method, with the same `version=` handling as the call
+prices.
+
 ## Pagination
 
 `calls.iter_all` yields every call of every page and fetches the next page only when you reach it.
@@ -165,7 +216,8 @@ set of future prices with it as a whole. If the two responses come with differen
 prices changed between your requests, so read both again.
 
 The `pricing.changed` webhook (`PricingEvent`) is sent every time the version changes, and its
-`data.version` is the new version. It starts after your first read of either endpoint. Also read again
+`data.version` is the new version and `data.product` says whose prices changed (`call`, `verification`, or
+`None` for possibly both: read both). It starts after your first read of either endpoint. Also read again
 from time to time with `version=` in case a webhook was missed.
 
 ## Errors
@@ -386,12 +438,17 @@ else:
 
 `call.initiated`, `call.answered`, `call.held`, `call.unheld`, `call.hold_failed`, `call.completed`,
 `call.billed`, `call.expired` (all `CallEvent`), `call.quality` (`QualityEvent`), `balance.low` (`BalanceEvent`),
-`pricing.changed` (`PricingEvent`), `webhook.test` (`TestEvent`). Any other type arrives as
+`pricing.changed` (`PricingEvent`), `verification.verified` (`VerificationVerifiedEvent`),
+`verification.failed` (`VerificationFailedEvent`), `webhook.test` (`TestEvent`). Any other type arrives as
 `UnknownWebhookEvent`.
 
 `call.billed` arrives once per call after `call.completed`, when the final billing record is applied.
 Its `data.call` has the same shape as in `call.completed`, and its `price` and `billed_duration` are final.
 Its `seq` continues the call's status numbering.
+
+`verification.verified` and `verification.failed` carry `data.verification_id`, `phone`, `external_user_id`
+(`None` for a verification started in the dashboard), `method` and `source`; `verification.failed` also has
+`data.reason` (`checks_exhausted` or `expired`).
 
 Every event has `id`, `type`, `seq`, `created_at` and `data`.
 
@@ -400,7 +457,7 @@ Every event has `id`, `type`, `seq`, `created_at` and `data`.
   each attempt. Deduplicate by `event.id`.
 - **Order.** Deliveries can arrive out of order. For `call.*` events with `data.call`, `seq` orders
   the events of one call: apply the event only if its `seq` is greater than the last one you stored.
-  `seq` is 0 for `call.quality`, `balance.low`, `pricing.changed` and `webhook.test`.
+  `seq` is 0 for `call.quality`, `balance.low`, `pricing.changed`, `verification.*` and `webhook.test`.
 - **Answer fast.** Store the event and answer 200, then do slow work in a queue.
 - **Secret rotation.** Rotate the secret in the dashboard. The new secret works immediately. During
   your own switch, pass both: `secret=[new_secret, old_secret]`. A signature matching any of them is

@@ -39,6 +39,11 @@ REQUIRED_EXPORTS = {
     "create_asgi_app",
     "create_wsgi_app",
     "UnknownWebhookEvent",
+    "CreateVerificationRequest",
+    "VerifiedNumberPage",
+    "AsyncVerifiedNumberPage",
+    "VerificationVerifiedEvent",
+    "VerificationFailedEvent",
     "__version__",
 }
 

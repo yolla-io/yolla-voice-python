@@ -1,8 +1,15 @@
+from collections.abc import Mapping
 from typing import Any, overload
 
 from yolla_voice._http.client import AsyncHttpClient, HttpClient
 from yolla_voice._http.types import HttpResponse, RequestSpec
-from yolla_voice.models import NumberPrice, PriceChanges, PriceList
+from yolla_voice.models import (
+    NumberPrice,
+    PriceChanges,
+    PriceList,
+    VerificationPriceChanges,
+    VerificationPriceList,
+)
 
 from ._common import ModelT, parse_model, path_param
 
@@ -10,9 +17,14 @@ _PRICE_LIST_PATH = "/v1/pricing"
 _PRICE_CHANGES_PATH = "/v1/pricing/changes"
 
 
-def _conditional_get(path: str, version: str | None) -> RequestSpec:
+_VERIFICATION_QUERY = {"product": "verification"}
+
+
+def _conditional_get(
+    path: str, version: str | None, query: Mapping[str, Any] | None = None
+) -> RequestSpec:
     headers = None if version is None else {"If-None-Match": f'"{version}"'}
-    return RequestSpec(method="GET", path=path, headers=headers)
+    return RequestSpec(method="GET", path=path, headers=headers, query=query)
 
 
 def _parse_unless_not_modified(
@@ -107,6 +119,72 @@ class Pricing:
         )
         return _parse_unless_not_modified(response, PriceChanges)
 
+    @overload
+    def get_verification_price_list(
+        self,
+        *,
+        version: None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> VerificationPriceList: ...
+
+    @overload
+    def get_verification_price_list(
+        self,
+        *,
+        version: str,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> VerificationPriceList | None: ...
+
+    def get_verification_price_list(
+        self,
+        *,
+        version: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> VerificationPriceList | None:
+        """Return your verification prices by prefix and method, or None when `version` is still current."""
+        response = self._http.request(
+            _conditional_get(_PRICE_LIST_PATH, version, _VERIFICATION_QUERY),
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+        return _parse_unless_not_modified(response, VerificationPriceList)
+
+    @overload
+    def get_verification_price_changes(
+        self,
+        *,
+        version: None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> VerificationPriceChanges: ...
+
+    @overload
+    def get_verification_price_changes(
+        self,
+        *,
+        version: str,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> VerificationPriceChanges | None: ...
+
+    def get_verification_price_changes(
+        self,
+        *,
+        version: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> VerificationPriceChanges | None:
+        """Return the scheduled verification price changes, or None when `version` is still current."""
+        response = self._http.request(
+            _conditional_get(_PRICE_CHANGES_PATH, version, _VERIFICATION_QUERY),
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+        return _parse_unless_not_modified(response, VerificationPriceChanges)
+
 
 class AsyncPricing:
     def __init__(self, http: AsyncHttpClient) -> None:
@@ -191,6 +269,72 @@ class AsyncPricing:
             max_retries=max_retries,
         )
         return _parse_unless_not_modified(response, PriceChanges)
+
+    @overload
+    async def get_verification_price_list(
+        self,
+        *,
+        version: None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> VerificationPriceList: ...
+
+    @overload
+    async def get_verification_price_list(
+        self,
+        *,
+        version: str,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> VerificationPriceList | None: ...
+
+    async def get_verification_price_list(
+        self,
+        *,
+        version: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> VerificationPriceList | None:
+        """Return your verification prices by prefix and method, or None when `version` is still current."""
+        response = await self._http.request(
+            _conditional_get(_PRICE_LIST_PATH, version, _VERIFICATION_QUERY),
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+        return _parse_unless_not_modified(response, VerificationPriceList)
+
+    @overload
+    async def get_verification_price_changes(
+        self,
+        *,
+        version: None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> VerificationPriceChanges: ...
+
+    @overload
+    async def get_verification_price_changes(
+        self,
+        *,
+        version: str,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> VerificationPriceChanges | None: ...
+
+    async def get_verification_price_changes(
+        self,
+        *,
+        version: str | None = None,
+        timeout: float | None = None,
+        max_retries: int | None = None,
+    ) -> VerificationPriceChanges | None:
+        """Return the scheduled verification price changes, or None when `version` is still current."""
+        response = await self._http.request(
+            _conditional_get(_PRICE_CHANGES_PATH, version, _VERIFICATION_QUERY),
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+        return _parse_unless_not_modified(response, VerificationPriceChanges)
 
 
 __all__ = ["AsyncPricing", "Pricing"]

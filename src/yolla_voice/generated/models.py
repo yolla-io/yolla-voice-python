@@ -3,9 +3,10 @@
 
 from __future__ import annotations
 
+from enum import Enum
 from typing import Annotated, Any, Literal
 
-from pydantic import AnyUrl, AwareDatetime, ConfigDict, Field
+from pydantic import AnyUrl, AwareDatetime, ConfigDict, Field, RootModel
 from typing_extensions import TypeAliasType
 
 from yolla_voice._models.base import BaseModel
@@ -57,6 +58,11 @@ class CallStatus(OpenEnum):
     failed = "failed"
     canceled = "canceled"
     expired = "expired"
+
+
+class CheckVerificationRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    code: Annotated[str, Field(pattern="^[0-9]{1,10}$")]
 
 
 CustomParamsAdditionalProperty = TypeAliasType(
@@ -228,6 +234,12 @@ class PricePoint(BaseModel):
     per_minute: Annotated[str, Field(alias="perMinute", pattern="^[0-9]+(\\.[0-9]{1,6})?$")]
 
 
+class Product(Enum):
+    call = "call"
+    verification = "verification"
+    none_type_none = None
+
+
 class IceCandidateType(OpenEnum):
     host = "host"
     srflx = "srflx"
@@ -258,9 +270,86 @@ class TestEvent(EventEnvelope):
     type: Literal["webhook.test"]
 
 
+class Source(OpenEnum):
+    api = "api"
+    dashboard = "dashboard"
+
+
+class Status(OpenEnum):
+    pending = "pending"
+    verified = "verified"
+    failed = "failed"
+    expired = "expired"
+
+
+class DeliveryStatus(OpenEnum):
+    sent = "sent"
+    delivered = "delivered"
+    undelivered = "undelivered"
+    rejected = "rejected"
+    unknown = "unknown"
+
+
+class VerificationChecked(BaseModel):
+    external_user_id: Annotated[str | None, Field(alias="externalUserId")]
+    phone: Annotated[str, Field(pattern="^[1-9][0-9]{6,14}$")]
+    status: Literal["verified"]
+
+
+class Reason(OpenEnum):
+    checks_exhausted = "checks_exhausted"
+    expired = "expired"
+
+
+class VerificationMethodName(OpenEnum):
+    sms = "sms"
+    whatsapp = "whatsapp"
+    flash_call = "flash_call"
+    voice = "voice"
+
+
+class Method(OpenEnum):
+    sms = "sms"
+    whatsapp = "whatsapp"
+    flash_call = "flash_call"
+    voice = "voice"
+
+
+class VerificationPricePoint(BaseModel):
+    price: Annotated[str, Field(pattern="^[0-9]+(\\.[0-9]{1,6})?$")]
+
+
+class VerificationSent(BaseModel):
+    code_length: Annotated[int, Field(alias="codeLength")]
+    currency: str
+    expires_at: Annotated[AwareDatetime, Field(alias="expiresAt")]
+    method: VerificationMethodName
+    price: str
+    verification_id: Annotated[str, Field(alias="verificationId")]
+
+
+class VerifiedNumber(BaseModel):
+    external_user_id: Annotated[str | None, Field(alias="externalUserId")]
+    method: VerificationMethodName
+    phone: Annotated[str, Field(pattern="^[1-9][0-9]{6,14}$")]
+    source: Source
+    verification_id: Annotated[str, Field(alias="verificationId")]
+    verified_at: Annotated[AwareDatetime, Field(alias="verifiedAt")]
+
+
 class PostLogsRequest(BaseModel):
     device_id: Annotated[str, Field(alias="deviceId", pattern="^urn:uuid:[0-9a-f-]{36}$")]
     logs: bytes
+
+
+class Product1(OpenEnum):
+    call = "call"
+    verification = "verification"
+
+
+class ListVerifiedNumbersResponse(BaseModel):
+    items: list[VerifiedNumber]
+    next_cursor: Annotated[str | None, Field(alias="nextCursor")]
 
 
 class Balance(BaseModel):
@@ -340,6 +429,22 @@ class CreateCallResponse(BaseModel):
     to: Annotated[str, Field(pattern="^[1-9][0-9]{3,14}$")]
 
 
+class CreateVerificationRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    external_user_id: Annotated[
+        str,
+        Field(
+            alias="externalUserId",
+            max_length=128,
+            min_length=1,
+            pattern="^[^\\x00-\\x1F\\x7F-\\x9F]+$",
+        ),
+    ]
+    language: str | None = None
+    method: VerificationMethodName | None = None
+    phone: Annotated[str, Field(pattern="^[1-9][0-9]{6,14}$")]
+
+
 class NumberPrice(BaseModel):
     country: Annotated[str | None, Field(pattern="^[A-Z]{2}$")] = None
     number: Annotated[str, Field(pattern="^[1-9][0-9]{3,14}$")]
@@ -368,6 +473,7 @@ class PriceListItem(PricePoint):
 
 
 class Data1(BaseModel):
+    product: Product | None
     version: Annotated[str, Field(pattern="^rv_[0-9A-HJKMNP-TV-Z]{26}$")]
 
 
@@ -387,12 +493,115 @@ class QualityEvent(EventEnvelope):
     type: Literal["call.quality"]
 
 
+class ResendVerificationRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    language: str | None = None
+    method: VerificationMethodName | None = None
+
+
+class VerificationAttempt(BaseModel):
+    attempt_id: Annotated[str, Field(alias="attemptId")]
+    created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
+    currency: str
+    delivery_status: Annotated[DeliveryStatus, Field(alias="deliveryStatus")]
+    language: str | None
+    method: VerificationMethodName
+    price: str
+
+
+class VerificationEventData(BaseModel):
+    external_user_id: Annotated[str | None, Field(alias="externalUserId")]
+    method: VerificationMethodName
+    phone: Annotated[str, Field(pattern="^[1-9][0-9]{6,14}$")]
+    source: Source
+    verification_id: Annotated[str, Field(alias="verificationId")]
+
+
+class Data3(VerificationEventData):
+    reason: Reason
+
+
+class VerificationFailedEvent(EventEnvelope):
+    data: Data3
+    seq: Literal[0]
+    type: Literal["verification.failed"]
+
+
+class VerificationMethod(BaseModel):
+    code_length: Annotated[int, Field(alias="codeLength")]
+    code_ttl_seconds: Annotated[int, Field(alias="codeTtlSeconds")]
+    currency: Annotated[str, Field(pattern="^[A-Z]{3}$")]
+    languages: list[str] | None = None
+    method: VerificationMethodName
+    price: Annotated[str, Field(pattern="^[0-9]+\\.[0-9]{2}$")]
+
+
+class VerificationPriceChange(BaseModel):
+    direction: Direction
+    effective_from: Annotated[AwareDatetime, Field(alias="effectiveFrom")]
+    kind: Kind
+    method: Method
+    new: VerificationPricePoint | None
+    old: VerificationPricePoint | None
+    prefix: str
+
+
+class VerificationPriceChanges(BaseModel):
+    currency: Annotated[str, Field(pattern="^[A-Z]{3}$")]
+    items: list[VerificationPriceChange]
+    version: Annotated[str, Field(pattern="^rv_[0-9A-HJKMNP-TV-Z]{26}$")]
+
+
+class VerificationPriceListItem(VerificationPricePoint):
+    method: Method
+    prefix: str
+
+
+class VerificationVerifiedEvent(EventEnvelope):
+    data: VerificationEventData
+    seq: Literal[0]
+    type: Literal["verification.verified"]
+
+
 class ListCallsResponse(BaseModel):
     items: list[Call]
     next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None
+
+
+class GetPricingChangesResponse(RootModel[PriceChanges | VerificationPriceChanges]):
+    root: PriceChanges | VerificationPriceChanges
+
+
+class GetVerificationMethodsResponse(BaseModel):
+    items: list[VerificationMethod]
 
 
 class PriceList(BaseModel):
     currency: Annotated[str, Field(pattern="^[A-Z]{3}$")]
     items: list[PriceListItem]
     version: Annotated[str, Field(pattern="^rv_[0-9A-HJKMNP-TV-Z]{26}$")]
+
+
+class Verification(BaseModel):
+    attempts: list[VerificationAttempt]
+    checks: int
+    code_length: Annotated[int, Field(alias="codeLength")]
+    created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
+    expires_at: Annotated[AwareDatetime, Field(alias="expiresAt")]
+    external_user_id: Annotated[str | None, Field(alias="externalUserId")]
+    phone: Annotated[str, Field(pattern="^[1-9][0-9]{6,14}$")]
+    resends: int
+    source: Source
+    status: Status
+    verification_id: Annotated[str, Field(alias="verificationId")]
+    verified_at: Annotated[AwareDatetime | None, Field(alias="verifiedAt")]
+
+
+class VerificationPriceList(BaseModel):
+    currency: Annotated[str, Field(pattern="^[A-Z]{3}$")]
+    items: list[VerificationPriceListItem]
+    version: Annotated[str, Field(pattern="^rv_[0-9A-HJKMNP-TV-Z]{26}$")]
+
+
+class GetPricingResponse(RootModel[PriceList | VerificationPriceList]):
+    root: PriceList | VerificationPriceList

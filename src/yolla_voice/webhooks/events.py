@@ -8,6 +8,8 @@ from ..models import (
     PricingEvent,
     QualityEvent,
     TestEvent,
+    VerificationFailedEvent,
+    VerificationVerifiedEvent,
 )
 
 
@@ -15,7 +17,15 @@ class UnknownWebhookEvent(EventEnvelope):
     data: Mapping[str, Any]
 
 
-KnownWebhookEvent: TypeAlias = BalanceEvent | CallEvent | PricingEvent | QualityEvent | TestEvent
+KnownWebhookEvent: TypeAlias = (
+    BalanceEvent
+    | CallEvent
+    | PricingEvent
+    | QualityEvent
+    | TestEvent
+    | VerificationFailedEvent
+    | VerificationVerifiedEvent
+)
 WebhookEvent: TypeAlias = KnownWebhookEvent | UnknownWebhookEvent
 
 _CALL_EVENT_TYPES = {
@@ -40,6 +50,10 @@ def parse_event(payload: Mapping[str, Any]) -> WebhookEvent:
         return BalanceEvent.model_validate(payload)
     if envelope.type == "pricing.changed":
         return PricingEvent.model_validate(payload)
+    if envelope.type == "verification.verified":
+        return VerificationVerifiedEvent.model_validate(payload)
+    if envelope.type == "verification.failed":
+        return VerificationFailedEvent.model_validate(payload)
     if envelope.type == "webhook.test":
         return TestEvent.model_validate(payload)
     return UnknownWebhookEvent.model_validate(payload)

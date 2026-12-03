@@ -100,6 +100,17 @@ def test_call_list_aliases_list_calls_response():
         "QualitySummary",
         "Rate",
         "TestEvent",
+        "CreateVerificationRequest",
+        "ResendVerificationRequest",
+        "Verification",
+        "VerificationChecked",
+        "VerificationMethod",
+        "VerificationSent",
+        "VerificationPriceList",
+        "VerificationPriceChanges",
+        "VerificationVerifiedEvent",
+        "VerificationFailedEvent",
+        "VerifiedNumber",
     ],
 )
 def test_models_reexports_public_schemas(name):

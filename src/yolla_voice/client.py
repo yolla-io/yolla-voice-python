@@ -9,6 +9,8 @@ from ._http.client import AsyncHttpClient, HttpClient, HttpConfig
 from .resources.balance import AsyncBalanceResource, BalanceResource
 from .resources.calls import AsyncCalls, Calls
 from .resources.pricing import AsyncPricing, Pricing
+from .resources.verifications import AsyncVerifications, Verifications
+from .resources.verified_numbers import AsyncVerifiedNumbers, VerifiedNumbers
 from .webhooks import Webhooks
 
 DEFAULT_BASE_URL = "https://platform.yolla.io/api"
@@ -50,6 +52,8 @@ class YollaVoice:
         self.calls = Calls(self._http)
         self.balance = BalanceResource(self._http)
         self.pricing = Pricing(self._http)
+        self.verifications = Verifications(self._http)
+        self.verified_numbers = VerifiedNumbers(self._http)
         self.webhooks = Webhooks(self._webhook_secret)
 
     def __repr__(self) -> str:
@@ -95,6 +99,8 @@ class AsyncYollaVoice:
         self.calls = AsyncCalls(self._http)
         self.balance = AsyncBalanceResource(self._http)
         self.pricing = AsyncPricing(self._http)
+        self.verifications = AsyncVerifications(self._http)
+        self.verified_numbers = AsyncVerifiedNumbers(self._http)
         self.webhooks = Webhooks(self._webhook_secret)
 
     def __repr__(self) -> str:

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Added phone verification: `verifications.list_methods()`, `create()`, `get()`, `check()` and `resend()`, and
+  `verified_numbers.list()`, `iter_all()` and `delete()` (sync and async). `check()`, `resend()` and `delete()` are
+  never retried by the SDK. New models `CreateVerificationRequest`, `ResendVerificationRequest`, `Verification`,
+  `VerificationSent`, `VerificationChecked`, `VerificationMethod`, `VerifiedNumber` and the pages
+  `VerifiedNumberPage` and `AsyncVerifiedNumberPage`.
+- Added `pricing.get_verification_price_list()` and `pricing.get_verification_price_changes()`.
+- Added the `verification.verified` and `verification.failed` webhook events, delivered as
+  `VerificationVerifiedEvent` and `VerificationFailedEvent`. `PricingEvent.data` has the new `product` field.
+
 ## 0.3.0 - 2026-12-02
 
 - Added `pricing.get_price_list()` and `pricing.get_price_changes()` (sync and async) for keeping a

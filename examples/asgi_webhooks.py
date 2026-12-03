@@ -13,6 +13,8 @@ from yolla_voice import (
     AsyncWebhookDispatcher,
     BalanceEvent,
     CallEvent,
+    VerificationFailedEvent,
+    VerificationVerifiedEvent,
     WebhookEvent,
     WebhookVerificationError,
     create_asgi_app,
@@ -28,6 +30,14 @@ def on_balance_low(event: BalanceEvent) -> None:
     print("balance low:", event.data.available.amount)
 
 
+def on_verified(event: VerificationVerifiedEvent) -> None:
+    print("verified:", event.data.phone, event.data.external_user_id)
+
+
+def on_verification_failed(event: VerificationFailedEvent) -> None:
+    print("verification failed:", event.data.verification_id, event.data.reason)
+
+
 def on_unhandled(event: WebhookEvent) -> None:
     print("ignored:", event.type)
 
@@ -40,7 +50,12 @@ def on_error(error: Exception) -> None:
 
 
 dispatcher = AsyncWebhookDispatcher(
-    on={"call.completed": on_call_completed, "balance.low": on_balance_low},
+    on={
+        "call.completed": on_call_completed,
+        "balance.low": on_balance_low,
+        "verification.verified": on_verified,
+        "verification.failed": on_verification_failed,
+    },
     on_unhandled=on_unhandled,
     on_error=on_error,
 )
