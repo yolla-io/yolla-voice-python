@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-14
 
 - Added phone verification: `verifications.list_methods()`, `create()`, `get()`, `check()` and `resend()`, and
   `verified_numbers.list()`, `iter_all()` and `delete()` (sync and async). `check()`, `resend()` and `delete()` are
