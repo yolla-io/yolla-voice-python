@@ -1,3 +1,6 @@
+from pydantic import field_validator
+
+from ._models.numbers import strip_plus
 from ._models.open_enum import OpenEnum
 from .generated.models import (
     Balance,
@@ -6,9 +9,7 @@ from .generated.models import (
     CallEvent,
     CallStatus,
     CheckVerificationRequest,
-    CreateCallRequest,
     CreateCallResponse,
-    CreateVerificationRequest,
     DeliveryStatus,
     EndReason,
     ErrorBody,
@@ -54,6 +55,21 @@ from .generated.models import (
     VerificationVerifiedEvent,
     VerifiedNumber,
 )
+from .generated.models import CreateCallRequest as _CreateCallRequest
+from .generated.models import CreateVerificationRequest as _CreateVerificationRequest
+
+
+class CreateCallRequest(_CreateCallRequest):
+    """The body of ``calls.create()``. A leading ``+`` of ``to`` and ``from_`` is dropped."""
+
+    _strip_plus = field_validator("to", "from_", mode="before")(strip_plus)
+
+
+class CreateVerificationRequest(_CreateVerificationRequest):
+    """The body of ``verifications.create()``. A leading ``+`` of ``phone`` is dropped."""
+
+    _strip_plus = field_validator("phone", mode="before")(strip_plus)
+
 
 CallList = ListCallsResponse
 VerificationStatus = Status

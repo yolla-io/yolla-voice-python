@@ -5,7 +5,14 @@ from pydantic import ValidationError
 
 from yolla_voice import models
 from yolla_voice.generated.models import ListCallsResponse
-from yolla_voice.models import Call, CallList, CallStatus, CreateCallRequest, Money
+from yolla_voice.models import (
+    Call,
+    CallList,
+    CallStatus,
+    CreateCallRequest,
+    CreateVerificationRequest,
+    Money,
+)
 
 
 def test_request_uses_python_names_and_wire_aliases():
@@ -19,14 +26,21 @@ def test_request_uses_python_names_and_wire_aliases():
     assert request.model_config["extra"] == "allow"
 
 
-def test_request_rejects_leading_plus_destination():
-    with pytest.raises(ValidationError, match="String should match pattern"):
-        CreateCallRequest(to="+14155550100", external_user_id="u1")
+def test_request_drops_a_leading_plus():
+    request = CreateCallRequest(to="+14155550100", from_="+14155550199", external_user_id="u1")
+    assert (request.to, request.from_) == ("14155550100", "14155550199")
+    camel = CreateCallRequest.model_validate({"to": "+14155550100", "externalUserId": "u1"})
+    assert camel.to == "14155550100"
+    assert CreateVerificationRequest(phone="+4915112345678", external_user_id="u1").phone == (
+        "4915112345678"
+    )
 
 
-def test_request_rejects_leading_plus_e164():
+def test_request_rejects_two_pluses():
     with pytest.raises(ValidationError, match="String should match pattern"):
-        CreateCallRequest(to="14155550100", from_="+14155550199", external_user_id="u1")
+        CreateCallRequest(to="++14155550100", external_user_id="u1")
+    with pytest.raises(ValidationError, match="String should match pattern"):
+        CreateVerificationRequest(phone="++4915112345678", external_user_id="u1")
 
 
 def test_unknown_enum_value_survives():

@@ -11,7 +11,7 @@ from yolla_voice.models import (
     VerificationPriceList,
 )
 
-from ._common import ModelT, parse_model, path_param
+from ._common import ModelT, number_param, parse_model
 
 _PRICE_LIST_PATH = "/v1/pricing"
 _PRICE_CHANGES_PATH = "/v1/pricing/changes"
@@ -47,7 +47,7 @@ class Pricing:
         max_retries: int | None = None,
     ) -> NumberPrice:
         response = self._http.request(
-            RequestSpec(method="GET", path=f"/v1/pricing/numbers/{path_param(number)}"),
+            RequestSpec(method="GET", path=f"/v1/pricing/numbers/{number_param(number)}"),
             timeout=timeout,
             max_retries=max_retries,
         )
@@ -198,7 +198,7 @@ class AsyncPricing:
         max_retries: int | None = None,
     ) -> NumberPrice:
         response = await self._http.request(
-            RequestSpec(method="GET", path=f"/v1/pricing/numbers/{path_param(number)}"),
+            RequestSpec(method="GET", path=f"/v1/pricing/numbers/{number_param(number)}"),
             timeout=timeout,
             max_retries=max_retries,
         )

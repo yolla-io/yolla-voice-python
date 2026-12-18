@@ -107,7 +107,8 @@ balance = client.balance.get()  # billing_mode, balance, credit_limit, available
 price = client.pricing.get_number_price("14155550100")  # number, country, rate
 ```
 
-Phone numbers are digits only, without a leading `+`. Models use snake_case attributes and accept
+Phone numbers are in international format, digits only (`14155550100`); a leading `+` is dropped
+(`+14155550100` works too). Models use snake_case attributes and accept
 either snake_case names or the API's camelCase names as input. Money values are exact decimal
 strings (`balance.available.amount`), and timestamps are timezone-aware `datetime` objects. Fields
 and enum values added to the API later are kept rather than rejected.

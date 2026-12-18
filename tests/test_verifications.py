@@ -448,3 +448,34 @@ async def test_verification_prices_use_the_product_query_and_version(make_client
     assert seen[1].url.path == "/api/v1/pricing/changes"
     assert seen[1].url.query == b"product=verification"
     assert seen[2].headers["If-None-Match"] == f'"{VERSION}"'
+
+
+async def test_a_leading_plus_is_dropped_from_every_number(make_client):
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        if request.method == "DELETE":
+            return httpx.Response(204)
+        if request.url.path.endswith("/methods"):
+            return json_response(200, {"items": []})
+        if request.url.path.startswith("/api/v1/pricing/numbers/"):
+            rate = {
+                "perMinute": {"amount": "0.01", "currency": "USD"},
+                "firstIncrementSec": 60,
+                "nextIncrementSec": 60,
+                "prefix": "49",
+            }
+            return json_response(200, {"number": "4915112345678", "country": "DE", "rate": rate})
+        return json_response(200, {"items": [], "nextCursor": None})
+
+    client = make_client(handler)
+    await make_client.call(client, "verifications.list_methods", "+4915112345678")
+    await make_client.call(client, "verified_numbers.list", phone="+4915112345678")
+    await make_client.call(client, "verified_numbers.delete", "+4915112345678")
+    await make_client.call(client, "pricing.get_number_price", "+4915112345678")
+
+    assert str(seen[0].url) == f"{BASE_URL}/v1/verifications/methods?phone=4915112345678"
+    assert str(seen[1].url) == f"{BASE_URL}/v1/verified-numbers?phone=4915112345678"
+    assert seen[2].url.path == "/api/v1/verified-numbers/4915112345678"
+    assert seen[3].url.path == "/api/v1/pricing/numbers/4915112345678"

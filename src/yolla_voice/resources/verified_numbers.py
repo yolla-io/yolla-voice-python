@@ -5,6 +5,7 @@ from typing import Any
 
 from yolla_voice._http.client import AsyncHttpClient, HttpClient
 from yolla_voice._http.types import RequestSpec
+from yolla_voice._models.numbers import strip_plus
 from yolla_voice.models import ListVerifiedNumbersResponse, VerifiedNumber
 from yolla_voice.pagination import (
     AsyncVerifiedNumberPage,
@@ -13,14 +14,14 @@ from yolla_voice.pagination import (
     iter_verified_numbers,
 )
 
-from ._common import parse_model, path_param
+from ._common import number_param, parse_model
 
 
 def _list_spec(
     phone: str | None, external_user_id: str | None, limit: int | None, cursor: str | None
 ) -> RequestSpec:
     values: dict[str, Any] = {
-        "phone": phone,
+        "phone": strip_plus(phone),
         "externalUserId": external_user_id,
         "limit": limit,
         "cursor": cursor,
@@ -31,7 +32,7 @@ def _list_spec(
 
 def _delete_spec(phone: str) -> RequestSpec:
     return RequestSpec(
-        method="DELETE", path=f"/v1/verified-numbers/{path_param(phone)}", retryable=False
+        method="DELETE", path=f"/v1/verified-numbers/{number_param(phone)}", retryable=False
     )
 
 

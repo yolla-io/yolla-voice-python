@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from yolla_voice._http.client import AsyncHttpClient, HttpClient
 from yolla_voice._http.types import RequestSpec
+from yolla_voice._models.numbers import strip_plus
 from yolla_voice.models import (
     CheckVerificationRequest,
     CreateVerificationRequest,
@@ -35,7 +36,9 @@ def _create_spec(request: CreateVerificationRequest, idempotency_key: str | None
 
 
 def _methods_spec(phone: str) -> RequestSpec:
-    return RequestSpec(method="GET", path="/v1/verifications/methods", query={"phone": phone})
+    return RequestSpec(
+        method="GET", path="/v1/verifications/methods", query={"phone": strip_plus(phone)}
+    )
 
 
 def _get_spec(verification_id: str) -> RequestSpec:
