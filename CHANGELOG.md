@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.1 - 2026-12-18
 
 - A leading `+` is dropped from phone numbers instead of failing validation: `CreateCallRequest` (`to`, `from_`),
   `CreateVerificationRequest` (`phone`), `pricing.get_number_price()`, `verifications.list_methods()`,
